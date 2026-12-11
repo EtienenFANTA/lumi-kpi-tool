@@ -395,6 +395,12 @@ function DashboardContent() {
                 {/* Badge de statut de sauvegarde (T-054) */}
                 <SaveStatusBadge />
                 <button
+                  onClick={() => router.push(`/visualisation?year=${currentWeek.year}&week=${currentWeek.week}`)}
+                  className="px-4 py-2 bg-white border border-gray-300 text-gray-800 font-medium rounded-lg hover:bg-gray-100"
+                >
+                  Synthèse et export
+                </button>
+                <button
                   onClick={handleChangeProfile}
                   className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
                 >
