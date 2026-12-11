@@ -2,14 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { PROFILS } from './types/kpi';
 
 type Profile = string;
 
-const DEFAULT_PROFILES: Profile[] = ['Pierre', 'Laura', 'Etienne'];
-
 export default function ProfileChoice() {
   const router = useRouter();
-  const [profiles, setProfiles] = useState<Profile[]>(DEFAULT_PROFILES);
+  const [profiles, setProfiles] = useState<Profile[]>(PROFILS);
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [isAddingProfile, setIsAddingProfile] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
@@ -18,7 +17,7 @@ export default function ProfileChoice() {
     // Charger les profils sauvegardés
     const savedProfiles = localStorage.getItem('teamProfiles');
     if (savedProfiles) {
-      setProfiles(JSON.parse(savedProfiles));
+      setProfiles([...new Set([...PROFILS, ...JSON.parse(savedProfiles)])]);
     }
 
     // Vérifier si un profil est déjà sélectionné

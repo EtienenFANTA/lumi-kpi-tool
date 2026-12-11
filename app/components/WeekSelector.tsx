@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getCurrentWeek, isFutureWeek, isCurrentWeek } from '../utils/weekCalculator';
+import { getCurrentWeek, isCurrentWeek, decalerSemaine, peutAvancer, libelleDates } from '../utils/weekCalculator';
 
 interface WeekSelectorProps {
   year: number;
@@ -14,26 +14,20 @@ export default function WeekSelector({ year, week, onChange }: WeekSelectorProps
   const [isToday, setIsToday] = useState(false);
 
   useEffect(() => {
-    setCanGoNext(!isFutureWeek(year, week));
+    setCanGoNext(peutAvancer(year, week));
     setIsToday(isCurrentWeek(year, week));
   }, [year, week]);
 
   const handlePrevious = () => {
-    if (week === 1) {
-      onChange(year - 1, 52);
-    } else {
-      onChange(year, week - 1);
-    }
+    const cible = decalerSemaine(year, week, -1);
+    onChange(cible.year, cible.week);
   };
 
   const handleNext = () => {
     if (!canGoNext) return;
 
-    if (week === 52) {
-      onChange(year + 1, 1);
-    } else {
-      onChange(year, week + 1);
-    }
+    const cible = decalerSemaine(year, week, 1);
+    onChange(cible.year, cible.week);
   };
 
   const handleToday = () => {
@@ -70,7 +64,7 @@ export default function WeekSelector({ year, week, onChange }: WeekSelectorProps
             S{week}
           </div>
           <div className="text-sm text-gray-500 font-medium">
-            {year}
+            {libelleDates(year, week)} {year}
           </div>
         </div>
 

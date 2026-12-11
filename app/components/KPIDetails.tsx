@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { KPICode } from '../types/kpi';
 import { generateId } from '../types/details';
 
@@ -12,31 +11,6 @@ interface KPIDetailsProps {
 }
 
 export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDetailsProps) {
-  // Ajuster automatiquement le nombre de détails selon le count
-  useEffect(() => {
-    // Ne rien faire si déjà à la bonne taille (évite les boucles infinies)
-    if (details.length === count) return;
-
-    // ✅ CORRECTION DU BUG : Ne jamais vider les détails quand count = 0
-    // On les garde en mémoire, mais on ne les affiche pas (voir ligne 210)
-    if (count === 0) {
-      return; // Ne rien faire, garder les détails existants
-    }
-
-    // Si on a moins de détails que nécessaire, CONSERVER les existants et en créer des vides
-    if (details.length < count) {
-      const newDetails = [...details]; // ✅ CONSERVE les détails existants
-      for (let i = details.length; i < count; i++) {
-        newDetails.push(createEmptyDetail());
-      }
-      onChange(newDetails);
-    }
-    // Si on a trop de détails, CONSERVER les premiers et supprimer les derniers
-    else if (details.length > count) {
-      onChange(details.slice(0, count)); // ✅ CONSERVE les N premiers
-    }
-  }, [count, details.length]); // Ajout de details.length pour détecter les changements
-
   const createEmptyDetail = () => {
     const id = generateId();
     switch (kpiCode) {
@@ -59,6 +33,7 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
 
   const handleDetailChange = (index: number, field: string, value: string) => {
     const newDetails = [...details];
+    while (newDetails.length <= index) newDetails.push(createEmptyDetail());
     newDetails[index] = { ...newDetails[index], [field]: value };
     onChange(newDetails);
   };
@@ -190,7 +165,7 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
     };
 
     return (
-      <div key={detail.id} className="bg-blue-50 rounded-lg p-3 space-y-2 border-l-4 border-blue-500">
+      <div key={index} className="bg-blue-50 rounded-lg p-3 space-y-2 border-l-4 border-blue-500">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-semibold text-blue-700">{cardNumber}</span>
         </div>
@@ -214,7 +189,7 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
       <div className="text-xs font-medium text-gray-600 mb-2">
         Détails à renseigner :
       </div>
-      {details.map((detail, index) => renderDetailCard(detail, index))}
+      {Array.from({ length: count }, (_, index) => renderDetailCard(details[index] ?? {}, index))}
     </div>
   );
 }

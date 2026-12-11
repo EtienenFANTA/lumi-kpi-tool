@@ -6,6 +6,26 @@ import KPICard from '../components/KPICard';
 import WeekSelector from '../components/WeekSelector';
 import { KPI_LIST, DEFAULT_OBJECTIFS, Saisie, KPICode } from '../types/kpi';
 import { getCurrentWeek } from '../utils/weekCalculator';
+import { chargerSemaine, postApi } from '../utils/api';
+import { lireSemaineServeur, fusionner, construireEnvoi, brouillonValide, Semaine } from '../utils/weekData';
+
+const CODES = KPI_LIST.map((kpi) => kpi.code);
+
+// Format de l'écran -> format de calcul
+const versSemaine = (saisies: Saisie[], details: Record<string, any[]>, commentaireGeneral: string): Semaine => ({
+  valeurs: Object.fromEntries(saisies.map((s) => [s.kpi, s.valeur])),
+  commentaires: Object.fromEntries(saisies.map((s) => [s.kpi, s.commentaire])),
+  details,
+  commentaireGeneral,
+});
+
+// Format de calcul -> lignes de l'écran
+const versSaisies = (semaine: Semaine | null): Saisie[] =>
+  KPI_LIST.map((kpi) => ({
+    kpi: kpi.code,
+    valeur: semaine?.valeurs[kpi.code] ?? null,
+    commentaire: semaine?.commentaires[kpi.code] ?? '',
+  }));
 
 function DashboardContent() {
   const router = useRouter();
@@ -15,9 +35,10 @@ function DashboardContent() {
   const [details, setDetails] = useState<Record<string, any[]>>({});
   const [currentWeek, setCurrentWeek] = useState({ year: 2026, week: 43 });
 
-  // ===== AUTO-SAVE N8N (T-053) =====
-  const hasUnsavedChanges = useRef(false); // Flag pour détecter les changements
-  const autoSaveTimer = useRef<NodeJS.Timeout | null>(null); // Timer 5 minutes
+  const hasUnsavedChanges = useRef(false); // Saisie non encore enregistrée
+  const demandeEnCours = useRef(0); // Pour ignorer la réponse d'une semaine déjà quittée
+  const commentaireGeneral = useRef('');
+  const [etat, setEtat] = useState<'chargement' | 'pret' | 'erreur'>('chargement');
 
   // ===== INDICATEUR DE STATUT (T-054) =====
   type SaveStatus = 'idle' | 'draft' | 'saving' | 'saved' | 'error';
@@ -51,33 +72,17 @@ function DashboardContent() {
     loadWeekData(savedProfile, targetWeek.year, targetWeek.week);
   }, [router, searchParams]);
 
-  // ===== AUTO-SAVE N8N : beforeunload et cleanup (T-053) =====
+  // Prévenir avant de fermer l'onglet si la saisie n'est pas enregistrée
   useEffect(() => {
-    const handleBeforeUnload = async (e: BeforeUnloadEvent) => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (hasUnsavedChanges.current) {
-        // Sauvegarder avant de quitter
-        console.log('🚪 Sauvegarde avant fermeture...');
-        await saveToN8N(true);
-
-        // Empêcher la fermeture immédiate (le navigateur affichera une confirmation)
         e.preventDefault();
         e.returnValue = '';
       }
     };
-
-    // Ajouter l'event listener
     window.addEventListener('beforeunload', handleBeforeUnload);
-
-    // Cleanup à la destruction du composant
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-
-      // Nettoyer le timer
-      if (autoSaveTimer.current) {
-        clearTimeout(autoSaveTimer.current);
-      }
-    };
-  }, [profileName, currentWeek, saisies, details]); // Dépendances pour que saveToN8N ait les bonnes valeurs
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
 
   // ===== RAFRAÎCHIR LE BADGE "il y a X min" (T-054) =====
   useEffect(() => {
@@ -157,82 +162,36 @@ function DashboardContent() {
   // ===== FIN FONCTIONS LOCALSTORAGE =====
 
   const loadWeekData = async (profile: string, year: number, week: number) => {
+    const demande = ++demandeEnCours.current;
+    setEtat('chargement');
+    setSaisies([]);
+    setDetails({});
+    setSaveStatus('idle');
+    hasUnsavedChanges.current = false;
+
     try {
-      // 📂 PRIORITÉ 1 : Charger le brouillon localStorage s'il existe (T-052)
+      const { saisie } = await chargerSemaine(profile, year, week);
+      if (demande !== demandeEnCours.current) return;
+
+      const serveur = lireSemaineServeur(saisie, CODES);
+      let semaine = serveur;
+
       const draft = loadDraftFromLocalStorage(profile, year, week);
-      if (draft) {
-        console.log('✅ Brouillon local trouvé, chargement...');
-        setSaisies(draft.saisies);
-        setDetails(draft.details || {});
-        return; // On s'arrête ici, le brouillon local est prioritaire
+      if (draft && brouillonValide(draft.savedAt, saisie?.modifie_le)) {
+        semaine = fusionner(serveur, versSemaine(draft.saisies, draft.details || {}, ''));
+        hasUnsavedChanges.current = true;
+        setSaveStatus('draft');
       }
 
-      // 📡 PRIORITÉ 2 : Charger depuis N8N si pas de brouillon local
-      const response = await fetch('/api/lire-semaine', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          annee: year,
-          semaine: week,
-          personne: profile,
-          env: 'test' // ⚠️ RETOUR MODE TEST - Migration PROD échouée
-        })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-
-        if (data.success && data.saisie) {
-          // Convertir les données API en format saisies
-          const apiSaisies: Saisie[] = KPI_LIST.map((kpi) => ({
-            kpi: kpi.code,
-            valeur: data.saisie[kpi.code] ?? null,
-            commentaire: '',
-          }));
-          setSaisies(apiSaisies);
-
-          // Charger les détails si disponibles
-          if (data.saisie.details_json) {
-            try {
-              setDetails(JSON.parse(data.saisie.details_json));
-            } catch (e) {
-              console.error('Erreur parsing details_json:', e);
-              setDetails({});
-            }
-          }
-        } else {
-          // Pas de données pour cette semaine, initialiser vide
-          initializeEmptyWeek();
-        }
-      } else {
-        console.error('Erreur API lire-semaine:', response.status);
-        initializeEmptyWeek();
-      }
+      commentaireGeneral.current = semaine?.commentaireGeneral ?? '';
+      setSaisies(versSaisies(semaine));
+      setDetails(semaine?.details ?? {});
+      setEtat('pret');
     } catch (error) {
+      if (demande !== demandeEnCours.current) return;
       console.error('Erreur chargement semaine:', error);
-      initializeEmptyWeek();
+      setEtat('erreur');
     }
-  };
-
-  const initializeEmptyWeek = () => {
-    const initialSaisies: Saisie[] = KPI_LIST.map((kpi) => ({
-      kpi: kpi.code,
-      valeur: null,
-      commentaire: '',
-    }));
-    setSaisies(initialSaisies);
-
-    // Initialiser UNIQUEMENT les détails des KPI qui en ont besoin
-    setDetails({
-      rdv_pris: [],
-      rdv_faits: [],
-      rdv_df: [],
-      prez: [],
-      ref: [],
-      besoins: [],
-      signatures: [],
-    });
   };
 
   const handleChangeProfile = () => {
@@ -280,10 +239,7 @@ function DashboardContent() {
 
     // 💾 SAUVEGARDE LOCALE INSTANTANÉE (T-052)
     saveDraftToLocalStorage(updatedSaisies, details);
-
-    // 🔄 MARQUER COMME MODIFIÉ et relancer le timer (T-053)
     hasUnsavedChanges.current = true;
-    startAutoSaveTimer();
   };
 
   const handleDetailsChange = (kpiCode: KPICode, newDetails: any[]) => {
@@ -295,10 +251,7 @@ function DashboardContent() {
 
     // 💾 SAUVEGARDE LOCALE INSTANTANÉE (T-052)
     saveDraftToLocalStorage(saisies, updatedDetails);
-
-    // 🔄 MARQUER COMME MODIFIÉ et relancer le timer (T-053)
     hasUnsavedChanges.current = true;
-    startAutoSaveTimer();
   };
 
   const getObjectif = (kpiCode: KPICode): number | null => {
@@ -308,117 +261,44 @@ function DashboardContent() {
     return objectif?.valeur ?? null;
   };
 
-  // ===== AUTO-SAVE N8N (T-053) =====
+  // ===== ENREGISTREMENT =====
 
-  /**
-   * Sauvegarde vers N8N sans redirection (pour auto-save)
-   * Retourne true si succès, false sinon
-   */
-  const saveToN8N = async (silent: boolean = false): Promise<boolean> => {
-    // 🎨 Mettre à jour le statut visuel (T-054)
+  /** Retourne null si l'enregistrement a réussi, sinon le message d'erreur. */
+  const saveToN8N = async (): Promise<string | null> => {
     setSaveStatus('saving');
 
     try {
-      // Construire les données au format API
-      const kpiData: any = {
+      // Relire juste avant d'écrire : des champs vides n'écrasent pas ce qui existe déjà
+      const { saisie } = await chargerSemaine(profileName, currentWeek.year, currentWeek.week);
+      const semaine = fusionner(
+        lireSemaineServeur(saisie, CODES),
+        versSemaine(saisies, details, commentaireGeneral.current)
+      );
+
+      const response = await postApi('/api/enregistrer-semaine', {
         annee: currentWeek.year,
         semaine: currentWeek.week,
         personne: profileName,
         env: 'test',
         modifie_par: profileName,
-      };
-
-      // Ajouter tous les KPI
-      saisies.forEach((saisie) => {
-        kpiData[saisie.kpi] = saisie.valeur;
+        ...construireEnvoi(semaine),
       });
-
-      // Ajouter les détails en JSON
-      const kpisAvecDetails = ['rdv_pris', 'rdv_faits', 'rdv_df', 'prez', 'ref', 'besoins', 'signatures'];
-      const detailsFiltres: Record<string, any[]> = {};
-
-      kpisAvecDetails.forEach(kpiCode => {
-        const saisieKpi = saisies.find(s => s.kpi === kpiCode);
-        const valeur = saisieKpi?.valeur ?? 0;
-
-        if (valeur > 0 && details[kpiCode] && details[kpiCode].length > 0) {
-          const detailsNonVides = details[kpiCode].filter(detail => {
-            const { id, ...fields } = detail;
-            return Object.values(fields).some(value => typeof value === 'string' && value.trim() !== '');
-          });
-
-          if (detailsNonVides.length > 0) {
-            detailsFiltres[kpiCode] = detailsNonVides;
-          }
-        }
-      });
-
-      if (Object.keys(detailsFiltres).length > 0) {
-        kpiData.details_json = JSON.stringify(detailsFiltres);
-      }
-
-      // Appeler l'API
-      const response = await fetch('/api/enregistrer-semaine', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(kpiData)
-      });
-
       const data = await response.json();
-
-      if (response.ok && data.success) {
-        // Succès : nettoyer le brouillon et marquer comme sauvegardé
-        clearDraftFromLocalStorage();
-        hasUnsavedChanges.current = false;
-
-        // 🎨 Mettre à jour le statut visuel (T-054)
-        setSaveStatus('saved');
-        setLastSavedAt(new Date());
-
-        if (!silent) {
-          console.log('✅ Sauvegarde N8N réussie');
-        }
-        return true;
-      } else {
-        // 🎨 Mettre à jour le statut visuel (T-054)
-        setSaveStatus('error');
-
-        if (!silent) {
-          console.error('❌ Erreur sauvegarde N8N:', data.message);
-        }
-        return false;
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || `Erreur ${response.status}`);
       }
+
+      clearDraftFromLocalStorage();
+      hasUnsavedChanges.current = false;
+      setSaveStatus('saved');
+      setLastSavedAt(new Date());
+      return null;
     } catch (error) {
-      // 🎨 Mettre à jour le statut visuel (T-054)
+      console.error('❌ Erreur sauvegarde:', error);
       setSaveStatus('error');
-
-      if (!silent) {
-        console.error('❌ Erreur réseau sauvegarde N8N:', error);
-      }
-      return false;
+      return error instanceof Error ? error.message : 'Erreur inconnue';
     }
   };
-
-  /**
-   * Lance le timer d'auto-save (5 minutes)
-   */
-  const startAutoSaveTimer = () => {
-    // Annuler le timer précédent s'il existe
-    if (autoSaveTimer.current) {
-      clearTimeout(autoSaveTimer.current);
-    }
-
-    // Lancer un nouveau timer de 5 minutes
-    autoSaveTimer.current = setTimeout(async () => {
-      if (hasUnsavedChanges.current) {
-        console.log('⏰ Auto-save 5 min : sauvegarde en cours...');
-        await saveToN8N(true);
-      }
-    }, 5 * 60 * 1000); // 5 minutes
-  };
-
-  // ===== FIN AUTO-SAVE N8N =====
 
   const handleSave = async () => {
     // ⚠️ VALIDATION NON BLOQUANTE (T-055)
@@ -442,14 +322,13 @@ function DashboardContent() {
     }
 
     // Sauvegarder vers N8N (même si incomplet)
-    const success = await saveToN8N(false);
+    const erreur = await saveToN8N();
 
-    if (success) {
-      // Succès : rediriger vers la page de visualisation
-      router.push('/visualisation');
+    if (erreur === null) {
+      // Afficher la semaine qui vient d'être enregistrée (et non la semaine en cours)
+      router.push(`/visualisation?year=${currentWeek.year}&week=${currentWeek.week}`);
     } else {
-      // Erreur
-      alert('❌ Erreur lors de l\'enregistrement. Vos données sont sauvegardées localement.');
+      alert(`❌ Votre semaine N'EST PAS enregistrée.\n\nVotre saisie reste gardée sur cet appareil : réessayez dans quelques minutes.\n\nDétail : ${erreur}`);
     }
   };
 
@@ -535,6 +414,22 @@ function DashboardContent() {
           </div>
         </div>
 
+        {etat === 'chargement' && (
+          <p className="text-center text-gray-600 py-12">Chargement de la semaine…</p>
+        )}
+        {etat === 'erreur' && (
+          <div className="bg-red-50 border-2 border-red-300 text-red-800 rounded-lg p-6 text-center mb-6">
+            <p className="font-semibold">Impossible de charger cette semaine.</p>
+            <p className="text-sm mt-1">Vos données ne sont pas perdues. La saisie est bloquée pour ne rien écraser.</p>
+            <button
+              onClick={() => loadWeekData(profileName, currentWeek.year, currentWeek.week)}
+              className="mt-3 px-4 py-2 bg-red-700 text-white rounded-lg"
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
+
         {/* Grille des KPI - Responsive */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           {KPI_LIST.map((kpi) => {
@@ -560,7 +455,8 @@ function DashboardContent() {
           <div className="max-w-7xl mx-auto">
             <button
               onClick={handleSave}
-              className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-md"
+              disabled={etat !== 'pret' || saveStatus === 'saving'}
+              className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               💾 Enregistrer ma semaine
             </button>

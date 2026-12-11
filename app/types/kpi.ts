@@ -58,8 +58,11 @@ export const KPI_LIST: KPI[] = [
   { code: 'signatures', libelle: 'Signatures', ordre: 12, calcule: false, hasObjectif: false },
 ];
 
+// Les commerciaux de l'équipe
+export const PROFILS = ['Pierre', 'Laura', 'Etienne', 'Thomas', 'Nicolas', 'Maximilien'];
+
 // Objectifs par défaut
-export const DEFAULT_OBJECTIFS: Objectif[] = [
+const OBJECTIFS_INITIAUX: Objectif[] = [
   // Pierre
   { personne: 'Pierre', kpi: 'appels', valeur: 100 },
   { personne: 'Pierre', kpi: 'rdv_pris', valeur: 4 },
@@ -98,4 +101,12 @@ export const DEFAULT_OBJECTIFS: Objectif[] = [
   { personne: 'Etienne', kpi: 'cv_envoyes', valeur: 5 },
   { personne: 'Etienne', kpi: 'prospection', valeur: 10 },
   { personne: 'Etienne', kpi: 'ref', valeur: 2 },
+];
+
+// Thomas, Nicolas et Maximilien ont les mêmes objectifs que Pierre
+export const DEFAULT_OBJECTIFS: Objectif[] = [
+  ...OBJECTIFS_INITIAUX,
+  ...['Thomas', 'Nicolas', 'Maximilien'].flatMap((personne) =>
+    OBJECTIFS_INITIAUX.filter((o) => o.personne === 'Pierre').map((o) => ({ ...o, personne }))
+  ),
 ];

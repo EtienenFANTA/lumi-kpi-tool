@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { KPI_LIST, DEFAULT_OBJECTIFS, KPICode } from '../types/kpi';
 import { getCurrentWeek } from '../utils/weekCalculator';
 import WeekSelector from '../components/WeekSelector';
+import { chargerSemaine } from '../utils/api';
 
 interface KPIData {
   code: KPICode;
@@ -22,6 +23,7 @@ export default function Visualisation() {
   const [currentWeek, setCurrentWeek] = useState({ year: 2026, week: 43 });
   const [kpiData, setKpiData] = useState<KPIData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erreur, setErreur] = useState(false);
 
   useEffect(() => {
     const savedProfile = localStorage.getItem('selectedProfile');
@@ -31,33 +33,28 @@ export default function Visualisation() {
     }
 
     setProfileName(savedProfile);
-    const actualWeek = getCurrentWeek();
-    setCurrentWeek(actualWeek);
+    const params = new URLSearchParams(window.location.search);
+    const cible = params.get('year') && params.get('week')
+      ? { year: Number(params.get('year')), week: Number(params.get('week')) }
+      : getCurrentWeek();
+    setCurrentWeek(cible);
 
-    loadVisualisationData(savedProfile, actualWeek.year, actualWeek.week);
+    loadVisualisationData(savedProfile, cible.year, cible.week);
   }, [router]);
 
   const loadVisualisationData = async (profile: string, year: number, week: number) => {
+    setErreur(false);
     try {
-      const response = await fetch('/api/lire-semaine', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          annee: year,
-          semaine: week,
-          personne: profile,
-          env: 'test'
-        })
-      });
+      const data = await chargerSemaine(profile, year, week);
+      const objectifDe = (code: KPICode): number | null =>
+        data.objectifs?.[code] ??
+        DEFAULT_OBJECTIFS.find((o) => o.personne === profile && o.kpi === code)?.valeur ??
+        null;
 
-      if (response.ok) {
-        const data = await response.json();
-
-        if (data.success && data.saisie) {
+        if (data.saisie) {
           const kpiDataArray: KPIData[] = KPI_LIST.filter(kpi => kpi.code !== 'conversion').map((kpi) => {
             const valeur = data.saisie[kpi.code] ?? null;
-            const objectif = data.objectifs?.[kpi.code] ?? null;
+            const objectif = objectifDe(kpi.code);
 
             let pourcentage: number | null = null;
             let couleur = 'gray';
@@ -96,7 +93,7 @@ export default function Visualisation() {
         } else {
           // Pas de saisie pour cette semaine, afficher les KPI vides avec objectifs
           const kpiDataArray: KPIData[] = KPI_LIST.filter(kpi => kpi.code !== 'conversion').map((kpi) => {
-            const objectif = data.objectifs?.[kpi.code] ?? null;
+            const objectif = objectifDe(kpi.code);
 
             return {
               code: kpi.code,
@@ -111,9 +108,10 @@ export default function Visualisation() {
 
           setKpiData(kpiDataArray);
         }
-      }
     } catch (error) {
       console.error('Erreur chargement visualisation:', error);
+      setKpiData([]);
+      setErreur(true);
     } finally {
       setLoading(false);
     }
@@ -226,8 +224,14 @@ export default function Visualisation() {
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-7xl mx-auto px-4 py-3 space-y-3">
 
+          {erreur && (
+            <div className="bg-red-50 border-2 border-red-300 text-red-800 rounded-lg p-4 text-center font-semibold">
+              Impossible de charger cette semaine. Vos données ne sont pas perdues : rechargez la page.
+            </div>
+          )}
+
           {/* Message d'encouragement EN HAUT */}
-          <div className={`bg-gradient-to-r ${couleur} rounded-lg shadow-lg p-4 text-white text-center`}>
+          <div hidden={erreur} className={`bg-gradient-to-r ${couleur} rounded-lg shadow-lg p-4 text-white text-center`}>
             <div className="flex items-center justify-center gap-3">
               <div className="text-4xl">{emoji}</div>
               <div className="text-left">

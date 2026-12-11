@@ -66,6 +66,11 @@ export async function POST(request: NextRequest) {
     // Récupérer le texte de la réponse
     const responseText = await response.text();
 
+    // n8n répond "200 vide" quand la semaine n'a jamais été saisie : ce n'est pas une panne
+    if (response.ok && responseText.trim() === '') {
+      return NextResponse.json({ success: true, saisie: null });
+    }
+
     // Vérifier si la réponse est vide
     if (!responseText || responseText.trim() === '') {
       return NextResponse.json(
