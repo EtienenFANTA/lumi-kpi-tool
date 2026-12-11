@@ -134,10 +134,10 @@ export default function Visualisation() {
 
   const getColorClass = (couleur: string) => {
     switch (couleur) {
-      case 'green': return 'bg-green-500 text-white';
-      case 'lightgreen': return 'bg-green-400 text-white';
-      case 'orange': return 'bg-orange-400 text-white';
-      case 'red': return 'bg-red-500 text-white';
+      case 'green': return 'bg-gvert text-black';
+      case 'lightgreen': return 'bg-gvert-clair text-black';
+      case 'orange': return 'bg-gorange text-black';
+      case 'red': return 'bg-red-700 text-white';
       default: return 'bg-gray-300 text-gray-700';
     }
   };
@@ -146,7 +146,7 @@ export default function Visualisation() {
     return (
       <div className="h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gvert mx-auto mb-4"></div>
           <p className="text-gray-600">Chargement...</p>
         </div>
       </div>
@@ -161,29 +161,29 @@ export default function Visualisation() {
     : 0;
 
   let message = '';
-  let couleur = 'from-blue-500 to-purple-600';
+  let couleur = 'from-gvert to-gvert-clair text-black';
   let emoji = '💪';
 
   if (pourcentageAtteints >= 100) {
     message = 'Bravo ! Si tu continues comme ça, les résultats commerciaux vont arriver';
-    couleur = 'from-green-500 to-emerald-600';
+    couleur = 'from-gvert to-gvert-clair text-black';
     emoji = '🎉';
   } else if (pourcentageAtteints >= 81) {
     message = 'Super semaine, on continue !';
-    couleur = 'from-green-400 to-teal-500';
+    couleur = 'from-gvert-clair to-gvert text-black';
     emoji = '🌟';
   } else if (pourcentageAtteints >= 50) {
     message = 'Bonne semaine, juste quelques petites choses à améliorer';
-    couleur = 'from-orange-400 to-yellow-500';
+    couleur = 'from-gorange to-gorange text-black';
     emoji = '👍';
   } else {
     message = 'Il faut améliorer certains KPI pas atteints cette semaine';
-    couleur = 'from-red-500 to-orange-600';
+    couleur = 'from-red-700 to-red-800 text-white';
     emoji = '⚠️';
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-gradient-to-br from-blue-50 via-white to-purple-50 flex flex-col">
+    <div className="flex-1 bg-gray-50 flex flex-col">
       {/* Header compact */}
       <div className="flex-shrink-0 px-4 py-3 bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto">
@@ -196,7 +196,7 @@ export default function Visualisation() {
             <div className="flex gap-2">
               <button
                 onClick={handleRetourSaisie}
-                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="px-3 py-1.5 text-sm bg-gvert text-black rounded hover:bg-gvert-clair"
               >
                 ✏️ Modifier
               </button>
@@ -231,7 +231,7 @@ export default function Visualisation() {
           )}
 
           {/* Message d'encouragement EN HAUT */}
-          <div hidden={erreur} className={`bg-gradient-to-r ${couleur} rounded-lg shadow-lg p-4 text-white text-center`}>
+          <div hidden={erreur} className={`bg-gradient-to-r ${couleur} rounded-lg shadow-lg p-4 text-center`}>
             <div className="flex items-center justify-center gap-3">
               <div className="text-4xl">{emoji}</div>
               <div className="text-left">
@@ -280,9 +280,9 @@ export default function Visualisation() {
                       <div className="w-full bg-gray-200 rounded-full h-2">
                         <div
                           className={`h-2 rounded-full ${
-                            kpi.couleur === 'green' ? 'bg-green-500' :
-                            kpi.couleur === 'lightgreen' ? 'bg-green-400' :
-                            kpi.couleur === 'orange' ? 'bg-orange-400' :
+                            kpi.couleur === 'green' ? 'bg-gvert' :
+                            kpi.couleur === 'lightgreen' ? 'bg-gvert-clair' :
+                            kpi.couleur === 'orange' ? 'bg-gorange' :
                             kpi.couleur === 'red' ? 'bg-red-500' :
                             'bg-gray-400'
                           }`}

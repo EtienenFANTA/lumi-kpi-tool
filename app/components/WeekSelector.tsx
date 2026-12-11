@@ -36,12 +36,12 @@ export default function WeekSelector({ year, week, onChange }: WeekSelectorProps
   };
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center justify-center gap-3">
       {/* Bouton "Aujourd'hui" mis en avant */}
       {!isToday && (
         <button
           onClick={handleToday}
-          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-semibold shadow-md flex items-center gap-2"
+          className="px-6 py-2.5 bg-gvert hover:bg-gvert-clair text-black rounded-lg transition-colors font-semibold shadow-md flex items-center gap-2"
           title="Revenir à la semaine actuelle"
         >
           <span>📅</span>
@@ -59,7 +59,7 @@ export default function WeekSelector({ year, week, onChange }: WeekSelectorProps
           ←
         </button>
 
-        <div className="px-6 py-1 min-w-[180px] text-center">
+        <div className="px-1 sm:px-6 py-1 min-w-[170px] text-center">
           <div className="text-2xl font-bold text-gray-900">
             S{week}
           </div>
@@ -84,7 +84,7 @@ export default function WeekSelector({ year, week, onChange }: WeekSelectorProps
 
       {/* Indicateur semaine actuelle */}
       {isToday && (
-        <div className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-semibold text-sm border-2 border-green-300">
+        <div className="px-4 py-2 bg-gvert/20 text-black rounded-lg font-semibold text-sm border-2 border-gvert">
           ✓ Semaine actuelle
         </div>
       )}

@@ -354,13 +354,13 @@ function DashboardContent() {
         </div>
       ),
       saving: (
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full text-sm animate-pulse">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-gvert/15 text-black rounded-full text-sm animate-pulse">
           <span className="text-base">⏳</span>
           <span>Enregistrement en cours...</span>
         </div>
       ),
       saved: (
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-sm">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-gvert/20 text-black rounded-full text-sm">
           <span className="text-base">✅</span>
           <span>
             Enregistré {lastSavedAt ? getTimeAgo(lastSavedAt) : ''}
@@ -456,7 +456,7 @@ function DashboardContent() {
             <button
               onClick={handleSave}
               disabled={etat !== 'pret' || saveStatus === 'saving'}
-              className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-gvert text-black py-3 px-6 rounded-lg font-semibold hover:bg-gvert-clair transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               💾 Enregistrer ma semaine
             </button>
@@ -472,7 +472,7 @@ export default function Dashboard() {
     <Suspense fallback={
       <div className="h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gvert mx-auto mb-4"></div>
           <p className="text-gray-600">Chargement...</p>
         </div>
       </div>

@@ -46,7 +46,7 @@ export default function Confetti({ show }: ConfettiProps) {
           <div
             className="w-2 h-2 rounded-full"
             style={{
-              backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'][
+              backgroundColor: ['#76B82A', '#C8D300', '#F59C00', '#EA5B0C', '#000000'][
                 Math.floor(Math.random() * 5)
               ],
             }}

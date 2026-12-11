@@ -54,7 +54,7 @@ export default function ProfileChoice() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center p-4">
+    <div className="flex-1 bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo / Titre */}
         <div className="text-center mb-12">
@@ -74,7 +74,7 @@ export default function ProfileChoice() {
             </h2>
             <button
               onClick={() => setIsAddingProfile(!isAddingProfile)}
-              className="w-10 h-10 rounded-full bg-blue-600 text-white font-bold text-xl hover:bg-blue-700 transition-colors flex items-center justify-center"
+              className="w-10 h-10 rounded-full bg-gvert text-black font-bold text-xl hover:bg-gvert-clair transition-colors flex items-center justify-center"
               title="Ajouter un membre"
             >
               +
@@ -83,20 +83,20 @@ export default function ProfileChoice() {
 
           {/* Formulaire d'ajout */}
           {isAddingProfile && (
-            <div className="mb-4 p-4 bg-blue-50 rounded-lg">
+            <div className="mb-4 p-4 bg-gvert/15 rounded-lg">
               <input
                 type="text"
                 value={newProfileName}
                 onChange={(e) => setNewProfileName(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleAddProfile()}
                 placeholder="Nom du nouveau membre"
-                className="w-full px-4 py-2 border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2"
+                className="w-full px-4 py-2 border border-gvert rounded-lg focus:outline-none focus:ring-2 focus:ring-gvert mb-2"
                 autoFocus
               />
               <div className="flex gap-2">
                 <button
                   onClick={handleAddProfile}
-                  className="flex-1 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                  className="flex-1 py-2 bg-gvert text-black rounded-lg hover:bg-gvert-clair transition-colors font-medium"
                 >
                   Ajouter
                 </button>
@@ -127,8 +127,8 @@ export default function ProfileChoice() {
                     transition-all duration-200 transform
                     ${
                       selectedProfile === profile
-                        ? 'bg-blue-600 text-white scale-105 shadow-lg'
-                        : 'bg-gray-50 text-gray-700 hover:bg-blue-50 hover:text-blue-600'
+                        ? 'bg-gvert text-black scale-105 shadow-lg'
+                        : 'bg-gray-50 text-gray-700 hover:bg-gvert/20 hover:text-black'
                     }
                     active:scale-95
                   `}

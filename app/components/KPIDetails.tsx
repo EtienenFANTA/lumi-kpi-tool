@@ -53,14 +53,14 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
                 placeholder="Entreprise"
                 value={detail.entreprise || ''}
                 onChange={(e) => handleDetailChange(index, 'entreprise', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Contact"
                 value={detail.contact || ''}
                 onChange={(e) => handleDetailChange(index, 'contact', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
             </>
           );
@@ -73,14 +73,14 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
                 placeholder="Entreprise"
                 value={detail.entreprise || ''}
                 onChange={(e) => handleDetailChange(index, 'entreprise', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Candidat présenté"
                 value={detail.candidat || ''}
                 onChange={(e) => handleDetailChange(index, 'candidat', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
             </>
           );
@@ -93,21 +93,21 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
                 placeholder="Entreprise"
                 value={detail.entreprise || ''}
                 onChange={(e) => handleDetailChange(index, 'entreprise', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Contact"
                 value={detail.contact || ''}
                 onChange={(e) => handleDetailChange(index, 'contact', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Candidat (pour qui la REF)"
                 value={detail.candidat || ''}
                 onChange={(e) => handleDetailChange(index, 'candidat', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
             </>
           );
@@ -120,14 +120,14 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
                 placeholder="Entreprise"
                 value={detail.entreprise || ''}
                 onChange={(e) => handleDetailChange(index, 'entreprise', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Profil recherché"
                 value={detail.profilRecherche || ''}
                 onChange={(e) => handleDetailChange(index, 'profilRecherche', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
             </>
           );
@@ -140,21 +140,21 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
                 placeholder="Entreprise"
                 value={detail.entreprise || ''}
                 onChange={(e) => handleDetailChange(index, 'entreprise', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Contact client"
                 value={detail.contactClient || ''}
                 onChange={(e) => handleDetailChange(index, 'contactClient', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
               <input
                 type="text"
                 placeholder="Consultant"
                 value={detail.consultant || ''}
                 onChange={(e) => handleDetailChange(index, 'consultant', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gvert focus:outline-none text-sm"
               />
             </>
           );
@@ -165,9 +165,9 @@ export default function KPIDetails({ kpiCode, count, details, onChange }: KPIDet
     };
 
     return (
-      <div key={index} className="bg-blue-50 rounded-lg p-3 space-y-2 border-l-4 border-blue-500">
+      <div key={index} className="bg-gvert/15 rounded-lg p-3 space-y-2 border-l-4 border-gvert">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold text-blue-700">{cardNumber}</span>
+          <span className="text-xs font-semibold text-black">{cardNumber}</span>
         </div>
         {renderFields()}
       </div>

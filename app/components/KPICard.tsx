@@ -72,11 +72,11 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
       {/* Champ de saisie */}
       <div className="mb-3">
         {kpi.calcule ? (
-          <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-3 text-center">
-            <span className="text-2xl font-bold text-blue-600">
+          <div className="bg-gvert/15 border-2 border-gvert rounded-lg p-3 text-center">
+            <span className="text-2xl font-bold text-black">
               {saisie.valeur !== null ? `${saisie.valeur}%` : '—'}
             </span>
-            <p className="text-xs text-blue-600 mt-1">Calculé automatiquement</p>
+            <p className="text-xs text-black mt-1">Calculé automatiquement</p>
           </div>
         ) : (
           <input
@@ -86,7 +86,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
             value={saisie.valeur ?? ''}
             onChange={(e) => handleValueChange(e.target.value)}
             placeholder="Saisir la valeur"
-            className={`w-full px-4 py-3 text-lg border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${status.borderColor}`}
+            className={`w-full px-4 py-3 text-lg border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-gvert focus:border-transparent ${status.borderColor}`}
           />
         )}
       </div>
@@ -112,7 +112,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
         onChange={(e) => handleCommentChange(e.target.value)}
         placeholder="Commentaire général (optionnel)"
         rows={2}
-        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none mt-3"
+        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gvert focus:border-transparent resize-none mt-3"
       />
 
       {/* Modifié par */}

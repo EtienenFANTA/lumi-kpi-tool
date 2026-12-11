@@ -41,9 +41,9 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
   if (percentage >= 100) {
     return {
       level: 'excellent',
-      color: 'text-green-900',
-      bgColor: 'bg-green-100',
-      borderColor: 'border-green-500',
+      color: 'text-black',
+      bgColor: 'bg-gvert/20',
+      borderColor: 'border-gvert',
       message: '🎉 OBJECTIF ATTEINT BRAVO !',
       showConfetti: true,
     };
@@ -53,9 +53,9 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
   if (percentage >= 75) {
     return {
       level: 'good',
-      color: 'text-green-800',
-      bgColor: 'bg-green-50',
-      borderColor: 'border-green-400',
+      color: 'text-black',
+      bgColor: 'bg-gvert-clair/20',
+      borderColor: 'border-gvert-clair',
       message: '👍 OBJECTIF PRESQUE ATTEINT',
       showConfetti: false,
     };
@@ -65,9 +65,9 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
   if (percentage >= 50) {
     return {
       level: 'warning',
-      color: 'text-orange-800',
-      bgColor: 'bg-orange-50',
-      borderColor: 'border-orange-400',
+      color: 'text-black',
+      bgColor: 'bg-gorange/15',
+      borderColor: 'border-gorange',
       message: '⚠️ OBJECTIF MOITIÉ ATTEINT',
       showConfetti: false,
     };
