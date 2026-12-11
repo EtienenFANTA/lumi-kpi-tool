@@ -16,7 +16,7 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
       level: 'empty',
       color: 'text-gray-500',
       bgColor: 'bg-gray-50',
-      borderColor: 'border-gray-300',
+      borderColor: 'border-l-gray-300',
       message: 'Non renseigné',
       showConfetti: false,
     };
@@ -28,7 +28,7 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
       level: 'good',
       color: 'text-gray-700',
       bgColor: 'bg-white',
-      borderColor: 'border-gray-300',
+      borderColor: 'border-l-gray-300',
       message: '',
       showConfetti: false,
     };
@@ -42,8 +42,8 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
     return {
       level: 'excellent',
       color: 'text-black',
-      bgColor: 'bg-gvert/20',
-      borderColor: 'border-gvert',
+      bgColor: 'bg-gvert/10',
+      borderColor: 'border-l-gvert',
       message: '🎉 OBJECTIF ATTEINT BRAVO !',
       showConfetti: true,
     };
@@ -54,8 +54,8 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
     return {
       level: 'good',
       color: 'text-black',
-      bgColor: 'bg-gvert-clair/20',
-      borderColor: 'border-gvert-clair',
+      bgColor: 'bg-gvert-clair/10',
+      borderColor: 'border-l-gvert-clair',
       message: '👍 OBJECTIF PRESQUE ATTEINT',
       showConfetti: false,
     };
@@ -66,8 +66,8 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
     return {
       level: 'warning',
       color: 'text-black',
-      bgColor: 'bg-gorange/15',
-      borderColor: 'border-gorange',
+      bgColor: 'bg-gorange/10',
+      borderColor: 'border-l-gorange',
       message: '⚠️ OBJECTIF MOITIÉ ATTEINT',
       showConfetti: false,
     };
@@ -78,7 +78,7 @@ export const getKPIStatus = (valeur: number | null, objectif: number | null): KP
     level: 'danger',
     color: 'text-red-800',
     bgColor: 'bg-red-50',
-    borderColor: 'border-red-400',
+    borderColor: 'border-l-red-400',
     message: '🚨 ATTENTION, LE KPI DOIT ÊTRE MEILLEUR LA SEMAINE PROCHAINE',
     showConfetti: false,
   };

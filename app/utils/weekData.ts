@@ -103,3 +103,102 @@ export function brouillonValide(brouillonLe?: string, enregistreLe?: string): bo
   if (!brouillonLe) return false;
   return new Date(brouillonLe).getTime() > new Date(enregistreLe).getTime();
 }
+
+// Champs affichés sur la synthèse, dans l'ordre de lecture
+const CHAMPS_DETAIL: Record<string, string[]> = {
+  rdv_pris: ['entreprise', 'contact'],
+  rdv_faits: ['entreprise', 'contact'],
+  rdv_df: ['entreprise', 'contact'],
+  prez: ['entreprise', 'candidat'],
+  ref: ['entreprise', 'contact', 'candidat'],
+  besoins: ['entreprise', 'profilRecherche'],
+  signatures: ['entreprise', 'contactClient', 'consultant'],
+};
+
+export interface ResumeKPI {
+  code: string;
+  lignes: string[][];
+  manquants: number;
+  commentaire: string;
+}
+
+/** Détails et commentaires d'une semaine, KPI par KPI, pour la synthèse. */
+export function resumeDetails(semaine: Semaine, codes: string[]): ResumeKPI[] {
+  return codes
+    .map((code) => {
+      const champs = CHAMPS_DETAIL[code];
+      const nombre = champs ? semaine.valeurs[code] ?? 0 : 0;
+      const lignes = champs
+        ? (semaine.details[code] ?? [])
+            .slice(0, nombre)
+            .map((d) => champs.map((c) => String(d?.[c] ?? '').trim()).filter(Boolean))
+            .filter((l) => l.length > 0)
+        : [];
+      return {
+        code,
+        lignes,
+        manquants: Math.max(0, nombre - lignes.length),
+        commentaire: semaine.commentaires[code]?.trim() ?? '',
+      };
+    })
+    .filter((r) => r.lignes.length > 0 || r.manquants > 0 || r.commentaire);
+}
+
+// Guillemets doublés ; un texte commençant par = + - @ est neutralisé pour qu'Excel ne l'exécute pas
+const cellule = (v: unknown): string => {
+  let texte = v === null || v === undefined ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(texte)) texte = `'${texte}`;
+  return `"${texte.replace(/"/g, '""')}"`;
+};
+
+export interface LigneExport {
+  semaine: number;
+  dates: string;
+  saisie: any;
+}
+
+/** CSV (séparateur ";" pour Excel en français) : une ligne par semaine saisie. */
+export function construireCsv(
+  personne: string,
+  annee: number,
+  lignes: LigneExport[],
+  kpis: { code: string; libelle: string }[]
+): string {
+  // Doublons de semaine : on garde l'enregistrement le plus récent
+  const parSemaine = new Map<number, LigneExport>();
+  for (const l of lignes) {
+    if (!l.saisie) continue;
+    const gardee = parSemaine.get(l.semaine);
+    if (!gardee || String(l.saisie.modifie_le ?? '') >= String(gardee.saisie.modifie_le ?? '')) {
+      parSemaine.set(l.semaine, l);
+    }
+  }
+
+  const codes = kpis.map((k) => k.code);
+  const avecDetail = kpis.filter((k) => CHAMPS_DETAIL[k.code]);
+  const entetes = [
+    'Commercial', 'Année', 'Semaine', 'Dates',
+    ...kpis.map((k) => k.libelle),
+    ...avecDetail.map((k) => `${k.libelle} - détail`),
+    ...kpis.map((k) => `${k.libelle} - commentaire`),
+    'Commentaire général',
+  ];
+
+  const corps = [...parSemaine.values()]
+    .sort((a, b) => a.semaine - b.semaine)
+    .map((l) => {
+      const s = lireSemaineServeur(l.saisie, codes)!;
+      const resume = resumeDetails(s, codes);
+      return [
+        personne, annee, l.semaine, l.dates,
+        ...codes.map((c) => s.valeurs[c]),
+        ...avecDetail.map((k) =>
+          (resume.find((r) => r.code === k.code)?.lignes ?? []).map((x) => x.join(' - ')).join(' | ')
+        ),
+        ...codes.map((c) => s.commentaires[c]),
+        s.commentaireGeneral,
+      ];
+    });
+
+  return [entetes, ...corps].map((r) => r.map(cellule).join(';')).join('\r\n');
+}

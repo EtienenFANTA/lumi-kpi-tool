@@ -431,7 +431,7 @@ function DashboardContent() {
         )}
 
         {/* Grille des KPI - Responsive */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 items-start">
           {KPI_LIST.map((kpi) => {
             const saisie = saisies.find((s) => s.kpi === kpi.code);
             if (!saisie) return null;
@@ -456,9 +456,9 @@ function DashboardContent() {
             <button
               onClick={handleSave}
               disabled={etat !== 'pret' || saveStatus === 'saving'}
-              className="w-full bg-gvert text-black py-3 px-6 rounded-lg font-semibold hover:bg-gvert-clair transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-gray-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-gray-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              💾 Enregistrer ma semaine
+              Enregistrer ma semaine
             </button>
           </div>
         </div>

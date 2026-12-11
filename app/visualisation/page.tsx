@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { KPI_LIST, DEFAULT_OBJECTIFS, KPICode } from '../types/kpi';
-import { getCurrentWeek } from '../utils/weekCalculator';
+import { getCurrentWeek, getWeekFromDate, libelleDates } from '../utils/weekCalculator';
 import WeekSelector from '../components/WeekSelector';
 import { chargerSemaine } from '../utils/api';
+import { lireSemaineServeur, resumeDetails, construireCsv, LigneExport, ResumeKPI } from '../utils/weekData';
 
 interface KPIData {
   code: KPICode;
@@ -24,6 +25,8 @@ export default function Visualisation() {
   const [kpiData, setKpiData] = useState<KPIData[]>([]);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState(false);
+  const [resume, setResume] = useState<ResumeKPI[]>([]);
+  const [exportEnCours, setExportEnCours] = useState(false);
 
   useEffect(() => {
     const savedProfile = localStorage.getItem('selectedProfile');
@@ -51,6 +54,10 @@ export default function Visualisation() {
         DEFAULT_OBJECTIFS.find((o) => o.personne === profile && o.kpi === code)?.valeur ??
         null;
 
+        const codes = KPI_LIST.map((kpi) => kpi.code);
+        const semaine = lireSemaineServeur(data.saisie, codes);
+        setResume(semaine ? resumeDetails(semaine, codes) : []);
+
         if (data.saisie) {
           const kpiDataArray: KPIData[] = KPI_LIST.filter(kpi => kpi.code !== 'conversion').map((kpi) => {
             const valeur = data.saisie[kpi.code] ?? null;
@@ -65,16 +72,16 @@ export default function Visualisation() {
 
               if (pourcentage >= 100) {
                 couleur = 'green';
-                message = '✅ Atteint';
+                message = 'Atteint';
               } else if (pourcentage >= 75) {
                 couleur = 'lightgreen';
-                message = '⚠️ Proche';
+                message = 'Proche';
               } else if (pourcentage >= 50) {
                 couleur = 'orange';
-                message = '📊 Moyen';
+                message = 'Moyen';
               } else {
                 couleur = 'red';
-                message = '❌ Faible';
+                message = 'En retard';
               }
             }
 
@@ -111,6 +118,7 @@ export default function Visualisation() {
     } catch (error) {
       console.error('Erreur chargement visualisation:', error);
       setKpiData([]);
+      setResume([]);
       setErreur(true);
     } finally {
       setLoading(false);
@@ -119,6 +127,45 @@ export default function Visualisation() {
 
   const handleRetourSaisie = () => {
     router.push(`/dashboard?year=${currentWeek.year}&week=${currentWeek.week}`);
+  };
+
+  const handleExport = async () => {
+    setExportEnCours(true);
+    try {
+      const annee = currentWeek.year;
+      const nombre = getWeekFromDate(new Date(annee, 11, 28)).week; // 52 ou 53
+      const lignes: LigneExport[] = [];
+      // Par petits paquets pour ne pas saturer n8n
+      for (let debut = 1; debut <= nombre; debut += 4) {
+        const paquet = Array.from({ length: Math.min(4, nombre - debut + 1) }, (_, i) => debut + i);
+        lignes.push(
+          ...(await Promise.all(
+            paquet.map(async (semaine) => ({
+              semaine,
+              dates: libelleDates(annee, semaine),
+              saisie: (await chargerSemaine(profileName, annee, semaine)).saisie,
+            }))
+          ))
+        );
+      }
+      if (!lignes.some((l) => l.saisie)) {
+        alert(`Aucune donnée saisie par ${profileName} en ${annee}.`);
+        return;
+      }
+      // Le préfixe BOM permet à Excel d'afficher les accents
+      const contenu = '\uFEFF' + construireCsv(profileName, annee, lignes, KPI_LIST);
+      const lien = document.createElement('a');
+      lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/csv;charset=utf-8' }));
+      lien.download = `KPI_${profileName}_${annee}.csv`;
+      lien.click();
+      URL.revokeObjectURL(lien.href);
+    } catch (error) {
+      console.error('Erreur export CSV:', error);
+      // Jamais de fichier incomplet : en cas d'échec on ne télécharge rien
+      alert("L'export a échoué, aucun fichier n'a été créé. Réessayez dans un instant.");
+    } finally {
+      setExportEnCours(false);
+    }
   };
 
   const handleChangeProfile = () => {
@@ -132,14 +179,12 @@ export default function Visualisation() {
     loadVisualisationData(profileName, year, week);
   };
 
-  const getColorClass = (couleur: string) => {
-    switch (couleur) {
-      case 'green': return 'bg-gvert text-black';
-      case 'lightgreen': return 'bg-gvert-clair text-black';
-      case 'orange': return 'bg-gorange text-black';
-      case 'red': return 'bg-red-700 text-white';
-      default: return 'bg-gray-300 text-gray-700';
-    }
+  const ACCENTS: Record<string, { bord: string; barre: string }> = {
+    green: { bord: 'border-t-gvert', barre: 'bg-gvert' },
+    lightgreen: { bord: 'border-t-gvert-clair', barre: 'bg-gvert-clair' },
+    orange: { bord: 'border-t-gorange', barre: 'bg-gorange' },
+    red: { bord: 'border-t-red-400', barre: 'bg-red-400' },
+    gray: { bord: 'border-t-gray-300', barre: 'bg-gray-300' },
   };
 
   if (loading) {
@@ -161,25 +206,22 @@ export default function Visualisation() {
     : 0;
 
   let message = '';
-  let couleur = 'from-gvert to-gvert-clair text-black';
-  let emoji = '💪';
+  let accent = 'border-l-red-400';
 
-  if (pourcentageAtteints >= 100) {
+  if (kpisAvecObjectif.length === 0) {
+    message = 'Rien de saisi pour cette semaine';
+    accent = 'border-l-gray-300';
+  } else if (pourcentageAtteints >= 100) {
     message = 'Bravo ! Si tu continues comme ça, les résultats commerciaux vont arriver';
-    couleur = 'from-gvert to-gvert-clair text-black';
-    emoji = '🎉';
+    accent = 'border-l-gvert';
   } else if (pourcentageAtteints >= 81) {
     message = 'Super semaine, on continue !';
-    couleur = 'from-gvert-clair to-gvert text-black';
-    emoji = '🌟';
+    accent = 'border-l-gvert';
   } else if (pourcentageAtteints >= 50) {
     message = 'Bonne semaine, juste quelques petites choses à améliorer';
-    couleur = 'from-gorange to-gorange text-black';
-    emoji = '👍';
+    accent = 'border-l-gorange';
   } else {
     message = 'Il faut améliorer certains KPI pas atteints cette semaine';
-    couleur = 'from-red-700 to-red-800 text-white';
-    emoji = '⚠️';
   }
 
   return (
@@ -190,19 +232,19 @@ export default function Visualisation() {
           <div className="flex items-center justify-between mb-2">
             <div>
               <h1 className="text-xl font-bold text-gray-900">
-                📊 Dashboard • {profileName}
+                Synthèse de {profileName}
               </h1>
             </div>
             <div className="flex gap-2">
               <button
                 onClick={handleRetourSaisie}
-                className="px-3 py-1.5 text-sm bg-gvert text-black rounded hover:bg-gvert-clair"
+                className="px-4 py-2 text-sm font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-700"
               >
-                ✏️ Modifier
+                Modifier
               </button>
               <button
                 onClick={handleChangeProfile}
-                className="px-3 py-1.5 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+                className="px-4 py-2 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100"
               >
                 Profil
               </button>
@@ -230,26 +272,30 @@ export default function Visualisation() {
             </div>
           )}
 
+          <div className="flex justify-end">
+            <button
+              onClick={handleExport}
+              disabled={exportEnCours}
+              className="w-full sm:w-auto px-4 py-2 text-sm font-medium bg-white border border-gray-300 text-gray-800 rounded-lg hover:bg-gray-100 disabled:opacity-60"
+            >
+              {exportEnCours ? 'Préparation du fichier…' : `Exporter l'année ${currentWeek.year} (CSV)`}
+            </button>
+          </div>
+
           {/* Message d'encouragement EN HAUT */}
-          <div hidden={erreur} className={`bg-gradient-to-r ${couleur} rounded-lg shadow-lg p-4 text-center`}>
-            <div className="flex items-center justify-center gap-3">
-              <div className="text-4xl">{emoji}</div>
-              <div className="text-left">
-                <div className="text-lg font-bold">{message}</div>
-                <div className="text-sm opacity-90">
-                  {kpisAtteints.length}/{kpisAvecObjectif.length} objectifs • {pourcentageAtteints}%
-                </div>
-              </div>
+          <div hidden={erreur} className={`bg-white border border-gray-200 border-l-4 ${accent} rounded-lg px-4 py-3`}>
+            <div className="font-semibold text-gray-900">{message}</div>
+            <div className="text-sm text-gray-600">
+              {kpisAtteints.length} objectif(s) atteint(s) sur {kpisAvecObjectif.length}
             </div>
           </div>
 
           {/* Grille compacte des KPI - 4 colonnes */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {kpiData.map((kpi) => (
-              <div key={kpi.code} className="bg-white rounded-lg shadow overflow-hidden">
-                {/* Header avec titre bien visible */}
-                <div className={`px-3 py-2 ${getColorClass(kpi.couleur)}`}>
-                  <div className="font-bold text-base text-center">{kpi.label}</div>
+              <div key={kpi.code} className={`bg-white rounded-lg border border-gray-200 border-t-4 ${ACCENTS[kpi.couleur].bord}`}>
+                <div className="px-3 pt-2">
+                  <div className="font-semibold text-sm text-gray-800">{kpi.label}</div>
                 </div>
 
                 {/* Corps compact */}
@@ -277,15 +323,9 @@ export default function Visualisation() {
                         <span className="text-gray-500">{kpi.message}</span>
                         <span className="font-bold">{kpi.pourcentage}%</span>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="w-full bg-gray-100 rounded-full h-1.5">
                         <div
-                          className={`h-2 rounded-full ${
-                            kpi.couleur === 'green' ? 'bg-gvert' :
-                            kpi.couleur === 'lightgreen' ? 'bg-gvert-clair' :
-                            kpi.couleur === 'orange' ? 'bg-gorange' :
-                            kpi.couleur === 'red' ? 'bg-red-500' :
-                            'bg-gray-400'
-                          }`}
+                          className={`h-1.5 rounded-full ${ACCENTS[kpi.couleur].barre}`}
                           style={{ width: `${Math.min(kpi.pourcentage, 100)}%` }}
                         ></div>
                       </div>
@@ -295,6 +335,38 @@ export default function Visualisation() {
               </div>
             ))}
           </div>
+
+          {/* Détail : avec qui, quelle entreprise, commentaires */}
+          {resume.length > 0 && (
+            <section className="pt-3">
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Le détail de la semaine</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                {resume.map((r) => (
+                  <div key={r.code} className="bg-white rounded-lg border border-gray-200 p-4">
+                    <h3 className="font-semibold text-gray-900 border-b-2 border-gvert/40 pb-1 mb-2">
+                      {KPI_LIST.find((k) => k.code === r.code)?.libelle}
+                    </h3>
+                    <ul className="space-y-1">
+                      {r.lignes.map((ligne, i) => (
+                        <li key={i} className="text-sm text-gray-800 break-words">
+                          <span className="font-medium">{ligne[0]}</span>
+                          {ligne.length > 1 && <span className="text-gray-600"> — {ligne.slice(1).join(' — ')}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                    {r.manquants > 0 && (
+                      <p className="text-sm text-gray-500 italic mt-1">{r.manquants} non détaillé(s)</p>
+                    )}
+                    {r.commentaire && (
+                      <p className="text-sm text-gray-700 bg-gray-50 rounded p-2 mt-2 whitespace-pre-wrap break-words">
+                        {r.commentaire}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

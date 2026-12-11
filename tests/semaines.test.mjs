@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getWeekFromDate, decalerSemaine, getCurrentWeek, peutAvancer, libelleDates } from '../app/utils/weekCalculator.ts';
 import { DEFAULT_OBJECTIFS, PROFILS } from '../app/types/kpi.ts';
-import { lireSemaineServeur, fusionner, construireEnvoi, brouillonValide } from '../app/utils/weekData.ts';
+import { lireSemaineServeur, fusionner, construireEnvoi, brouillonValide, resumeDetails, construireCsv } from '../app/utils/weekData.ts';
 
 const CODES = ['appels', 'rdv_pris', 'conversion', 'rdv_faits', 'besoins'];
 
@@ -122,4 +122,38 @@ test('Thomas, Nicolas et Maximilien ont exactement les objectifs de Pierre', () 
     assert.ok(PROFILS.includes(p));
     assert.deepEqual(de(p), de('Pierre'));
   }
+});
+
+test('la synthèse liste chaque RDV avec entreprise et contact, et signale les manquants', () => {
+  const s = vide();
+  s.valeurs = { appels: 80, rdv_pris: 3, rdv_faits: 0, besoins: 1 };
+  s.details = {
+    rdv_pris: [{ id: '1', entreprise: 'Alpha', contact: 'Anne' }, { id: '2', entreprise: 'Beta', contact: '' }],
+    rdv_faits: [{ id: '3', entreprise: 'Ancien', contact: 'X' }],
+    besoins: [{ id: '4', entreprise: 'Gamma', profilRecherche: 'Dev Java' }],
+  };
+  s.commentaires = { appels: 'bonne semaine', rdv_pris: '  ' };
+  assert.deepEqual(resumeDetails(s, ['appels', 'rdv_pris', 'rdv_faits', 'besoins']), [
+    { code: 'appels', lignes: [], manquants: 0, commentaire: 'bonne semaine' },
+    { code: 'rdv_pris', lignes: [['Alpha', 'Anne'], ['Beta']], manquants: 1, commentaire: '' },
+    { code: 'besoins', lignes: [['Gamma', 'Dev Java']], manquants: 0, commentaire: '' },
+  ]);
+});
+
+test("le CSV annuel : une ligne par semaine (la plus récente gagne), détails, commentaires, Excel sûr", () => {
+  const kpis = [{ code: 'appels', libelle: 'Appels' }, { code: 'rdv_pris', libelle: 'RDV pris' }];
+  const saisie = (appels, le, extra = {}) => ({ appels, rdv_pris: 1, modifie_le: le, details: {}, ...extra });
+  const csv = construireCsv('Laura', 2026, [
+    { semaine: 45, dates: 'du 2 au 6 nov.', saisie: saisie(70, '2026-11-09T10:00:00Z') },
+    { semaine: 44, dates: 'du 26 au 30 oct.', saisie: saisie(0, '2026-11-01T10:00:00Z', { commentaire_general: '=1+1' }) },
+    { semaine: 45, dates: 'du 2 au 6 nov.', saisie: saisie(75, '2026-11-10T10:00:00Z', {
+      details: { rdv_pris: [{ id: 'a', entreprise: 'Alpha; "SA"', contact: 'Anne' }], _commentaires: { appels: 'ligne 1\nligne 2' } },
+    }) },
+    { semaine: 46, dates: 'x', saisie: null },
+  ], kpis);
+  assert.equal(csv, [
+    '"Commercial";"Année";"Semaine";"Dates";"Appels";"RDV pris";"RDV pris - détail";"Appels - commentaire";"RDV pris - commentaire";"Commentaire général"',
+    '"Laura";"2026";"44";"du 26 au 30 oct.";"0";"1";"";"";"";"\'=1+1"',
+    '"Laura";"2026";"45";"du 2 au 6 nov.";"75";"1";"Alpha; ""SA"" - Anne";"ligne 1\nligne 2";"";""',
+  ].join('\r\n'));
 });

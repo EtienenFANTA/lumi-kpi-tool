@@ -41,11 +41,10 @@ export default function WeekSelector({ year, week, onChange }: WeekSelectorProps
       {!isToday && (
         <button
           onClick={handleToday}
-          className="px-6 py-2.5 bg-gvert hover:bg-gvert-clair text-black rounded-lg transition-colors font-semibold shadow-md flex items-center gap-2"
+          className="px-6 py-2.5 bg-gray-900 hover:bg-gray-700 text-white rounded-lg transition-colors font-semibold shadow-md flex items-center gap-2"
           title="Revenir à la semaine actuelle"
         >
-          <span>📅</span>
-          <span>Aujourd&apos;hui</span>
+                    <span>Aujourd&apos;hui</span>
         </button>
       )}
 

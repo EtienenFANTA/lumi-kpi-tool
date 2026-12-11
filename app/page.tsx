@@ -74,7 +74,7 @@ export default function ProfileChoice() {
             </h2>
             <button
               onClick={() => setIsAddingProfile(!isAddingProfile)}
-              className="w-10 h-10 rounded-full bg-gvert text-black font-bold text-xl hover:bg-gvert-clair transition-colors flex items-center justify-center"
+              className="w-10 h-10 rounded-full bg-gray-900 text-white font-bold text-xl hover:bg-gray-700 transition-colors flex items-center justify-center"
               title="Ajouter un membre"
             >
               +
@@ -96,7 +96,7 @@ export default function ProfileChoice() {
               <div className="flex gap-2">
                 <button
                   onClick={handleAddProfile}
-                  className="flex-1 py-2 bg-gvert text-black rounded-lg hover:bg-gvert-clair transition-colors font-medium"
+                  className="flex-1 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium"
                 >
                   Ajouter
                 </button>
@@ -127,7 +127,7 @@ export default function ProfileChoice() {
                     transition-all duration-200 transform
                     ${
                       selectedProfile === profile
-                        ? 'bg-gvert text-black scale-105 shadow-lg'
+                        ? 'bg-gray-900 text-white scale-105 shadow-lg'
                         : 'bg-gray-50 text-gray-700 hover:bg-gvert/20 hover:text-black'
                     }
                     active:scale-95

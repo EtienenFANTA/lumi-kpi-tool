@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { KPI, Saisie } from '../types/kpi';
 import KPIDetails from './KPIDetails';
 import Confetti from './Confetti';
@@ -19,9 +19,10 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
   const [showConfetti, setShowConfetti] = useState(false);
   const status = getKPIStatus(saisie.valeur, objectif);
 
-  // Déclencher les confettis quand l'objectif est atteint
+  // Confettis uniquement quand l'utilisateur vient d'atteindre l'objectif
+  const aSaisi = useRef(false);
   useEffect(() => {
-    if (status.showConfetti && saisie.valeur !== null) {
+    if (aSaisi.current && status.showConfetti && saisie.valeur !== null) {
       setShowConfetti(true);
       const timer = setTimeout(() => setShowConfetti(false), 2000);
       return () => clearTimeout(timer);
@@ -32,6 +33,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
     const numValue = value === '' ? null : parseInt(value, 10);
     if (numValue !== null && (numValue < 0 || isNaN(numValue))) return;
 
+    aSaisi.current = true;
     onChange({
       ...saisie,
       valeur: numValue,
@@ -46,7 +48,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
   };
 
   return (
-    <div className={`rounded-lg shadow-md p-4 hover:shadow-lg transition-all border-2 ${status.bgColor} ${status.borderColor}`}>
+    <div className={`bg-white rounded-lg p-4 border border-gray-200 border-l-4 ${status.borderColor}`}>
       {/* Confettis */}
       {showConfetti && <Confetti show={showConfetti} />}
 
@@ -72,7 +74,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
       {/* Champ de saisie */}
       <div className="mb-3">
         {kpi.calcule ? (
-          <div className="bg-gvert/15 border-2 border-gvert rounded-lg p-3 text-center">
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-center">
             <span className="text-2xl font-bold text-black">
               {saisie.valeur !== null ? `${saisie.valeur}%` : '—'}
             </span>
@@ -86,7 +88,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
             value={saisie.valeur ?? ''}
             onChange={(e) => handleValueChange(e.target.value)}
             placeholder="Saisir la valeur"
-            className={`w-full px-4 py-3 text-lg border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-gvert focus:border-transparent ${status.borderColor}`}
+            className={`w-full px-4 py-3 text-lg border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-gvert focus:border-transparent border-gray-200`}
           />
         )}
       </div>
@@ -110,7 +112,7 @@ export default function KPICard({ kpi, saisie, objectif, details, onChange, onDe
       <textarea
         value={saisie.commentaire}
         onChange={(e) => handleCommentChange(e.target.value)}
-        placeholder="Commentaire général (optionnel)"
+        placeholder="Commentaire (optionnel)"
         rows={2}
         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gvert focus:border-transparent resize-none mt-3"
       />
